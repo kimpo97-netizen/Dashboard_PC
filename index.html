@@ -5450,6 +5450,15 @@
                 card.className = `list-row relative overflow-hidden flex items-center pl-0 pr-4 py-2 min-h-[70px] gap-3 ${isSelected ? 'selected' : ''} ${extraCardClasses}`;
                 card.onclick = () => openModal(item);
                 
+                // [CHANGED] 2027-01-03 이름 옆 뱃지(사기·패키지·중복·메모)와 포인트·추천·유입 경로는 우편번호 위 한 줄로 모음
+                const rowTags = `
+                    ${isBlMatch ? `<span class="blacklist-badge" title="블랙리스트에 등록된 이름/연락처입니다">🚨 사기</span>` : ''}
+                    ${item.isPackage ? `<span class="package-badge" title="콘서트 패키지 예약">🎁 패키지</span>` : ''}
+                    ${duplicateBadgeHtml}
+                    ${hasMemo ? `<span class="text-[10px] bg-slate-100 text-slate-500 border border-slate-200 px-1.5 py-0.5 rounded font-bold shadow-sm cursor-help shrink-0" title="${escapeHtml(stripLensMemo(item.memo))}">📝 메모</span>` : ''}
+                    ${refCardBadge(item)}
+                    ${foundViaBadge(item)}`.trim();
+
                 card.innerHTML = `
                     <div class="absolute left-0 top-0 bottom-0 w-1.5 ${accentColor} z-20"></div>
                     
@@ -5482,31 +5491,29 @@
                     <div class="w-40 shrink-0 flex flex-col justify-center min-w-0 pr-2">
                         <div class="flex items-center gap-1.5">
                             <span class="text-[15px] font-black text-slate-900 truncate">${escapeHtml(item.name)}</span>
-                            ${isBlMatch ? `<span class="blacklist-badge" title="블랙리스트에 등록된 이름/연락처입니다">🚨 사기</span>` : ''}
-                            ${item.isPackage ? `<span class="package-badge" title="콘서트 패키지 예약">🎁 패키지</span>` : ''}
-                            ${duplicateBadgeHtml}
-                            ${hasMemo ? `<span class="text-[10px] bg-slate-100 text-slate-500 border border-slate-200 px-1.5 py-0.5 rounded font-bold shadow-sm cursor-help shrink-0" title="${escapeHtml(stripLensMemo(item.memo))}">📝 메모</span>` : ''}
                         </div>
                         <div class="flex items-center mt-1 text-slate-500 font-bold text-[13px] font-tnum whitespace-nowrap">
                             <span>${escapeHtml(item.phone || '-')}</span>
                         </div>
-                        ${item.referralCode || item.referralCreditUsed ? `<div class="flex items-center mt-1" style="margin-left:-4px">${refCardBadge(item)}</div>` : ''}
-                        ${item.foundVia ? `<div class="flex items-center mt-1 min-w-0">${foundViaBadge(item)}</div>` : ''}
                     </div>
                     
                     <div class="w-64 shrink-0 flex flex-col justify-center gap-1.5">
-                        <div class="flex items-center text-[13.5px] font-black text-slate-800 font-tnum tracking-tight">
-                            <span>${start} <span class="text-blue-600 font-bold text-[12px]">(${item.delivery || '-'})</span>${ptCardBadge(item)}</span>
+                        <div class="flex items-center text-[13.5px] font-black text-slate-800 font-tnum tracking-tight whitespace-nowrap">
+                            <span>${start} <span class="text-blue-600 font-bold text-[12px]">(${item.delivery || '-'})</span></span>
                             <span class="mx-1.5 text-slate-300">➔</span>
                             <span>${end} ${item.returnTrackingNumber ? `<button type="button" data-courier="${escapeHtml(item.returnCourier || '우체국택배')}" data-no="${escapeHtml(item.returnTrackingNumber)}" data-at="${escapeHtml(item.returnTrackingAt || '')}" onclick="event.stopPropagation(); openReturnTrackPopup(this)" class="font-bold text-[12px] hover:underline" style="color:#DB2777;background:#FCE7F3;border-radius:4px;padding:0 4px;cursor:pointer" title="반납 등기번호 등록됨 (클릭: 택배사·등기번호 보기)">(${item.returnWay || '-'})</button>` : `<span class="text-emerald-600 font-bold text-[12px]">(${item.returnWay || '-'})</span>`}</span>
                         </div>
-                        <div class="text-[12px] font-bold text-slate-600 truncate bg-slate-50 px-2 py-0.5 rounded border border-slate-100 inline-block w-max max-w-full">
-                            🎟️ ${escapeHtml(item.scheduleName || '행사명 미상')}
+                        <div class="flex items-center gap-1 min-w-0">
+                            ${ptCardBadge(item)}
+                            <div class="text-[12px] font-bold text-slate-600 truncate bg-slate-50 px-2 py-0.5 rounded border border-slate-100 min-w-0" title="${escapeHtml(item.scheduleName || '')}">
+                                🎟️ ${escapeHtml(item.scheduleName || '행사명 미상')}
+                            </div>
                         </div>
                         ${lockerBadgeHtml}
                     </div>
                     
                     <div class="flex-1 shrink-0 flex flex-col justify-center px-2 min-w-0">
+                        ${rowTags ? `<div class="flex items-center flex-wrap gap-1 mb-1 min-w-0">${rowTags}</div>` : ''}
                         ${fullAddress.trim() ? `
                             <div class="flex items-center gap-1 mb-0.5">
                                 <span class="text-[10px] font-black bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-tnum border border-slate-200">${escapeHtml(item.zipCode || '우편번호 없음')}</span>
@@ -9858,12 +9865,12 @@
         function foundViaBadge(item) {
             if (!item.foundVia) return '';
             const v = escapeHtml(item.foundVia);
-            return `<span class="inline-block max-w-full truncate" title="유입 경로: ${v}" style="font-size:11px;font-weight:700;line-height:1.5;color:#475569;background:#F1F5F9;border-radius:6px;padding:1px 6px">유입 ${v}</span>`;
+            return `<span class="inline-block max-w-full truncate" title="유입 경로: ${v}" style="font-size:10px;font-weight:700;line-height:1.5;color:#475569;background:#F1F5F9;border-radius:6px;padding:1px 6px">유입 ${v}</span>`;
         }
         // [NEW] 2027-01-01 추천 코드로 예약한 건 표시 — 누르면 추천한 손님 확인
         function refCardBadge(item) {
             const used = Number(item.referralCreditUsed) || 0;
-            const st = 'margin-left:4px;font-size:11px;font-weight:800;border-radius:8px;padding:4px 8px;line-height:1.2;white-space:nowrap;';
+            const st = 'font-size:10px;font-weight:800;border-radius:4px;padding:1px 6px;line-height:1.5;white-space:nowrap;';
             return (item.referralCode ? `<button type="button" data-code="${escapeHtml(item.referralCode)}" data-amt="${Number(item.referralDiscount) || 0}" onclick="event.stopPropagation(); openReferrer(this.dataset.code, this.dataset.amt)" title="추천 코드 ${escapeHtml(item.referralCode)} (클릭: 추천한 손님 보기)" style="${st}color:#6D28D9;background:#F5F3FF;border:1px solid #DDD6FE;cursor:pointer">🤝 추천</button>` : '')
                 + (used ? `<span title="포인트 사용" style="${st}color:#6D28D9;background:#fff;border:1px solid #DDD6FE">포인트 -${used.toLocaleString()}</span>` : '');
         }
@@ -9882,7 +9889,7 @@
         function ptCardBadge(item) {
             if (item.delivery !== '공연장수령' || !item.pickupTimePref) return '';
             const tip = '희망 수령 시간: ' + item.pickupTimePref + (item.pickupTimeNote ? '\n요청: ' + item.pickupTimeNote : '');
-            return `<button type="button" data-pt="${escapeHtml((item.startDate || '') + '|' + ptVenueOf(item))}" onclick="event.stopPropagation(); openPickupTimeSurvey(this.dataset.pt)" title="${escapeHtml(tip)}" style="margin-left:4px;font-size:11px;font-weight:800;color:#0E7490;background:#CFFAFE;border-radius:4px;padding:0 4px;cursor:pointer">🕒 ${escapeHtml(item.pickupTimePref.split(', ')[0].replace('시간 상관없어요', '무관'))}${item.pickupTimePref.includes(',') ? '+' : ''}</button>`;
+            return `<button type="button" data-pt="${escapeHtml((item.startDate || '') + '|' + ptVenueOf(item))}" onclick="event.stopPropagation(); openPickupTimeSurvey(this.dataset.pt)" title="${escapeHtml(tip)}" style="flex:none;font-size:11px;font-weight:800;line-height:1.5;color:#0E7490;background:#CFFAFE;border-radius:4px;padding:2px 5px;white-space:nowrap;cursor:pointer">🕒 ${escapeHtml(item.pickupTimePref.split(', ')[0].replace('시간 상관없어요', '무관'))}${item.pickupTimePref.includes(',') ? '+' : ''}</button>`;
         }
         // [NEW] 2026-11-14 예약의 공연장 이름 — 주소에서 먼저 찾고, 없으면 행사명에서 찾는다
         function ptVenueOf(r) {
